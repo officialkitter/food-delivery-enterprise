@@ -1,0 +1,8 @@
+{
+  "expo": {
+    "name": "Member App",
+    "slug": "member-app",
+    "version": "1.0.0",
+    "orientation": "portrait"
+  }
+}

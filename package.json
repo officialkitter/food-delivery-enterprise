@@ -1,0 +1,12 @@
+{
+  "name": "food-delivery-enterprise",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "start": "cd customer-app && npx expo start -c",
+    "start:customer": "cd customer-app && npx expo start -c"
+  },
+  "dependencies": {
+    "expo": "^57.0.8"
+  }
+}

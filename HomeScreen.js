@@ -67,7 +67,7 @@ export default function HomeScreen({ navigation }) {
     activeTheme, 
     wishlist, 
     toggleWishlist, 
-    appendToCartUniversal, 
+    appendTocartUniversal, 
     activeTier,
     formatPrice,
     isAdminAccess
@@ -138,7 +138,7 @@ export default function HomeScreen({ navigation }) {
       const optimizedChoice = vendors[0]; 
       const targetBasePrice = optimizedChoice.base_price || optimizedChoice.basePrice || 12000;
       
-      appendToCartUniversal({ ...optimizedChoice, price: targetBasePrice }, 'AI Automated Optimized Bundle');
+      appendTocartUniversal({ ...optimizedChoice, price: targetBasePrice }, 'AI Automated Optimized Bundle');
       Alert.alert(
         lang === 'en' ? "Smart Order Added" : "Agizo Mahiri Limeongezwa",
         lang === 'en' 
@@ -195,7 +195,7 @@ export default function HomeScreen({ navigation }) {
             </View>
             <TouchableOpacity 
               style={[styles.actionRoundButton, { backgroundColor: activeTheme.primary }]}
-              onPress={() => appendToCartUniversal({ ...vendor, price: targetBasePrice })}
+              onPress={() => appendTocartUniversal({ ...vendor, price: targetBasePrice })}
             >
               <CustomIcon name="plus" size={12} color={activeTheme.background} />
             </TouchableOpacity>
@@ -251,7 +251,7 @@ export default function HomeScreen({ navigation }) {
                 <Text style={[styles.priceTagText, { color: activeTheme.primary }]}>{formatPrice(targetBasePrice)}</Text>
                 <TouchableOpacity 
                   style={[styles.circlePlusButton, { backgroundColor: activeTheme.primary }]}
-                  onPress={() => appendToCartUniversal({ ...vendor, price: targetBasePrice })}
+                  onPress={() => appendTocartUniversal({ ...vendor, price: targetBasePrice })}
                 >
                   <CustomIcon name="plus" size={14} color={activeTheme.background} />
                 </TouchableOpacity>

@@ -140,7 +140,7 @@ To filter dishes by specific criteria, users can access specialized discovery sc
 
 ## Checkout & Payment
 
-### Shopping Cart & Validation:
+### Shopping cart & Validation:
 
 Items selected across different screens are sent to the **Multi-Vendor Multi-Product Basket Hub**.
 
@@ -283,13 +283,13 @@ Irreversible account changes and legal information.
 ## User Journey Summary
 
 ### Critical Path (Fast Track - ~45 seconds):
-1. Welcome → Language → Auth → Success → Home → Discovery → Vendor → Cart → Checkout → Confirm
+1. Welcome → Language → Auth → Success → Home → Discovery → Vendor → cart → Checkout → Confirm
 
 ### Typical Customer Path (8-15 minutes):
 1. Onboarding → Registration → KYC → Home
 2. Browse → Filter → Discover Vendors
 3. Select Merchant → Browse Menu → Add Items
-4. Review Cart → Apply Coupon → Checkout
+4. Review cart → Apply Coupon → Checkout
 5. Select Payment → Confirm → Track Order
 6. Rate & Review → Complete
 

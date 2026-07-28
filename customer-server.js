@@ -159,7 +159,7 @@ app.patch('/api/user/settings', async (req, res) => {
   }
 });
 
-// --- MENU, LOCALIZATION, & CART MANAGEMENT ENDPOINTS ---
+// --- MENU, LOCALIZATION, & cart MANAGEMENT ENDPOINTS ---
 
 // 4. Fetch Multi-Lingual Balanced Market Catalog Lists
 app.get('/api/menu', async (req, res) => {
@@ -215,7 +215,7 @@ app.get('/api/cart/:userId', async (req, res) => {
   }
 });
 
-// 7. Delete Item from Shopping Cart
+// 7. Delete Item from Shopping cart
 app.delete('/api/cart/remove/:cartItemId', async (req, res) => {
   try {
     const { error } = await supabase.from('cart_items').delete().eq('id', req.params.cartItemId);

@@ -10,7 +10,7 @@ function MainAppScreen() {
     user, setUser, 
     language, setLanguage, 
     currency, setCurrency, 
-    cartItems, setCartItems, 
+    cartItems, setcartItems, 
     orders, setOrders, 
     t, formatPrice 
   } = useApp();
@@ -24,7 +24,7 @@ function MainAppScreen() {
 
   const [menuItems, setMenuItems] = useState([]);
   const [menuLoading, setMenuLoading] = useState(false);
-  const [cartVisible, setCartVisible] = useState(false);
+  const [cartVisible, setcartVisible] = useState(false);
   const [address, setAddress] = useState('');
   const [viewingOrders, setViewingOrders] = useState(false);
 
@@ -76,23 +76,23 @@ function MainAppScreen() {
     setMenuLoading(false);
   };
 
-  const fetchCart = async () => {
+  const fetchcart = async () => {
     try {
       const response = await fetch(`${API_URL}/api/cart/${user.id}`);
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
-      setCartItems(data);
-      setCartVisible(true);
+      setcartItems(data);
+      setcartVisible(true);
     } catch (error) {
       Alert.alert("Error", error.message);
     }
   };
 
-  const removeFromCart = async (cartItemId) => {
+  const removeFromcart = async (cartItemId) => {
     try {
       const response = await fetch(`${API_URL}/api/cart/remove/${cartItemId}`, { method: 'DELETE' });
       if (!response.ok) throw new Error("Removal failed");
-      setCartItems((prev) => prev.filter(item => item.id !== cartItemId));
+      setcartItems((prev) => prev.filter(item => item.id !== cartItemId));
     } catch (error) {
       Alert.alert("Error", error.message);
     }
@@ -138,7 +138,7 @@ function MainAppScreen() {
     syncSettingsOnBackend(language, targetCurr);
   };
 
-  const addToCartWithCustomizations = async () => {
+  const addTocartWithCustomizations = async () => {
     try {
       setLoading(true);
       const response = await fetch(`${API_URL}/api/cart/add`, {
@@ -185,8 +185,8 @@ function MainAppScreen() {
 
       Alert.alert(language === 'sw' ? 'Imefanikiwa' : 'Success', t('success_checkout'));
       setAddress('');
-      setCartItems([]);
-      setCartVisible(false);
+      setcartItems([]);
+      setcartVisible(false);
       fetchOrders();
       setViewingOrders(true);
     } catch (error) {
@@ -248,7 +248,7 @@ function MainAppScreen() {
       <SafeAreaView style={styles.menuContainer}>
         {/* TOP DYNAMIC BRAND HEADER HUB */}
         <View style={styles.header}>
-          <TouchableOpacity style={styles.cartButton} onPress={fetchCart}>
+          <TouchableOpacity style={styles.cartButton} onPress={fetchcart}>
             <Text style={styles.cartBtnText}>🛒 {t('basket')} ({cartItems.length})</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>{viewingOrders ? t('orders') : t('discover')}</Text>
@@ -274,7 +274,7 @@ function MainAppScreen() {
             data={orders}
             keyExtractor={(item) => item.id}
             contentContainerStyle={{ padding: 16 }}
-            ListEmptyComponent={<Text style={styles.emptyCartText}>{t('no_orders')}</Text>}
+            ListEmptyComponent={<Text style={styles.emptycartText}>{t('no_orders')}</Text>}
             renderItem={({ item }) => (
               <View style={styles.orderCard}>
                 <View style={styles.orderHeader}>
@@ -304,8 +304,8 @@ function MainAppScreen() {
                     <Text style={styles.foodDescription}>{language === 'sw' ? item.desc_sw : item.desc_en}</Text>
                     <View style={styles.priceRow}>
                       <Text style={styles.foodPrice}>{formatPrice(item.price_tzs, item.price_usd)}</Text>
-                      <TouchableOpacity style={styles.addCartBtn} onPress={() => handleOpenModifiers(item)}>
-                        <Text style={styles.addCartText}>{t('customize')}</Text>
+                      <TouchableOpacity style={styles.addcartBtn} onPress={() => handleOpenModifiers(item)}>
+                        <Text style={styles.addcartText}>{t('customize')}</Text>
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -347,7 +347,7 @@ function MainAppScreen() {
                 })}
                 <Text style={styles.textareaTitleLabel}>{t('cooking_notes')}</Text>
                 <TextInput style={styles.medicalNotesTextArea} placeholder={t('notes_placeholder')} placeholderTextColor="#adb5bd" multiline numberOfLines={3} value={medicalNotes} onChangeText={setMedicalNotes} />
-                <TouchableOpacity style={styles.submitCustomisedBtn} onPress={addToCartWithCustomizations}>
+                <TouchableOpacity style={styles.submitCustomisedBtn} onPress={addTocartWithCustomizations}>
                   <Text style={styles.submitCustomisedText}>{t('lock_recipe')}</Text>
                 </TouchableOpacity>
               </ScrollView>
@@ -360,7 +360,7 @@ function MainAppScreen() {
           <SafeAreaView style={styles.modalContainer}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{t('basket')}</Text>
-              <TouchableOpacity style={styles.closeBtn} onPress={() => setCartVisible(false)}>
+              <TouchableOpacity style={styles.closeBtn} onPress={() => setcartVisible(false)}>
                 <Text style={styles.closeBtnText}>X</Text>
               </TouchableOpacity>
             </View>
@@ -368,7 +368,7 @@ function MainAppScreen() {
               data={cartItems}
               keyExtractor={(item) => item.id}
               contentContainerStyle={{ padding: 20 }}
-              ListEmptyComponent={<Text style={styles.emptyCartText}>{t('empty_basket')}</Text>}
+              ListEmptyComponent={<Text style={styles.emptycartText}>{t('empty_basket')}</Text>}
               renderItem={({ item }) => (
                 <View style={styles.cartItemRow}>
                   <View style={{ flex: 1 }}>
@@ -376,7 +376,7 @@ function MainAppScreen() {
                     {item.custom_modifications.length > 0 && <Text style={styles.modsSummaryIndicatorText}>✨ Modifiers: {item.custom_modifications.join(', ')}</Text>}
                     <Text style={styles.cartItemPrice}>{formatPrice(item.menu_items.price_tzs * item.quantity, item.menu_items.price_usd * item.quantity)}</Text>
                   </View>
-                  <TouchableOpacity style={styles.removeBtn} onPress={() => removeFromCart(item.id)}>
+                  <TouchableOpacity style={styles.removeBtn} onPress={() => removeFromcart(item.id)}>
                     <Text style={styles.removeBtnText}>Remove</Text>
                   </TouchableOpacity>
                 </View>
@@ -482,8 +482,8 @@ const styles = StyleSheet.create({
   foodDescription: { fontSize: 13, color: '#718096', marginTop: 4, marginBottom: 14, lineHeight: 18 },
   priceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   foodPrice: { fontSize: 18, fontWeight: 'bold', color: '#ff4757' },
-  addCartBtn: { backgroundColor: '#212529', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
-  addCartText: { color: '#fff', fontWeight: 'bold', fontSize: 13 },
+  addcartBtn: { backgroundColor: '#212529', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
+  addcartText: { color: '#fff', fontWeight: 'bold', fontSize: 13 },
   
   modalOverlayContainer: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
   bottomModifierSheet: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '85%', paddingBottom: 30 },
@@ -515,7 +515,7 @@ const styles = StyleSheet.create({
   cartItemPrice: { fontSize: 14, fontWeight: 'bold', color: '#ff4757', marginTop: 4 },
   removeBtn: { backgroundColor: '#fff5f5', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: '#fed7d7' },
   removeBtnText: { color: '#e53e3e', fontWeight: 'bold', fontSize: 12 },
-  emptyCartText: { textAlign: 'center', marginTop: 40, color: '#a0aec0', fontSize: 15 },
+  emptycartText: { textAlign: 'center', marginTop: 40, color: '#a0aec0', fontSize: 15 },
   checkoutFooter: { padding: 16, borderTopWidth: 1, borderColor: '#e2e8f0', backgroundColor: '#fff' },
   addressInput: { borderWidth: 1, borderColor: '#cbd5e0', borderRadius: 8, padding: 12, marginBottom: 12, fontSize: 15 },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },

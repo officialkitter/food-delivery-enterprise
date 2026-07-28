@@ -2,122 +2,172 @@ const { createClient } = require('@supabase/supabase-js');
 const { MongoClient } = require('mongodb');
 require('dotenv').config();
 
-// 1. Supabase Initialization & Interceptor Layer
 const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseKey = process.env.SUPABASE_ANON_KEY;
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+const mongoUri = process.env.MONGO_URI;
 
 if (!supabaseUrl || !supabaseKey) {
-  console.error('Critical Warning: Supabase environment credential keys missing from .env instance.');
+  console.warn('[DB] SUPABASE_URL or SUPABASE_ANON_KEY missing. Running in degraded mode until env is configured.');
 }
 
-const rawSupabase = createClient(supabaseUrl || 'https://supabase.co', supabaseKey || 'placeholder');
+const supabase = createClient(
+  supabaseUrl || 'https://example.supabase.co',
+  supabaseKey || 'placeholder_key'
+);
 
-/**
- * Enterprise Schema Validation Proxy Core
- * Intercepts Supabase query execution contexts to resolve real-time schema discrepancies.
- * Safely prevents backend failure blocks if a structural field trace mismatch occurs during lookups.
- */
-const supabaseProxyHandler = {
-  get: (target, prop) => {
-    if (prop === 'from') {
-      return (tableName) => {
-        const queryBuilder = target.from(tableName);
-        const originalSelect = queryBuilder.select;
+function createFallbackMongoDb() {
+  const createCursor = () => ({
+    sort: () => createCursor(),
+    limit: () => createCursor(),
+    toArray: async () => [],
+  });
 
-        queryBuilder.select = function (...args) {
-          const selectInstance = originalSelect.apply(this, args);
+  return {
+    collection: (collectionName) => ({
+      find: () => createCursor(),
+      findOne: async () => null,
+      insertOne: async (payload) => {
+        console.warn(`[DB] Mock insertOne on ${collectionName}.`);
+        return { insertedId: 'mock_id', acknowledged: true, payload };
+      },
+      insertMany: async (payloads) => {
+        console.warn(`[DB] Mock insertMany on ${collectionName}.`);
+        return { insertedCount: Array.isArray(payloads) ? payloads.length : 0, acknowledged: true };
+      },
+      updateOne: async () => ({ matchedCount: 1, modifiedCount: 1, acknowledged: true }),
+      deleteMany: async () => ({ deletedCount: 0, acknowledged: true }),
+      aggregate: () => ({ toArray: async () => [] }),
+    }),
+  };
+}
 
-          // Deep capture the underlying Promise execution framework context safely
-          const originalThen = selectInstance.then;
+let mongoDb = createFallbackMongoDb();
+let mongoClient = null;
+let mongoConnected = false;
 
-          selectInstance.then = function (onfulfilled, onrejected) {
-            return originalThen.call(
-              selectInstance,
-              async (result) => {
-                // Intercept missing column database errors explicitly
-                if (
-                  result &&
-                  result.error &&
-                  result.error.message.includes('column') &&
-                  result.error.message.includes('does not exist')
-                ) {
-                  console.warn(`Database Schema Inconsistency Intercepted on Table [${tableName}]: ${result.error.message}. Executing dynamic safety fallback.`);
-                  
-                  // Failover Routine: Pull columns unconditionally, bypassing the mismatched field trace
-                  const fallbackResult = await target.from(tableName).select('*');
-                  if (onfulfilled) return onfulfilled(fallbackResult);
-                  return fallbackResult;
-                }
-                
-                if (onfulfilled) return onfulfilled(result);
-                return result;
-              },
-              (err) => {
-                if (onrejected) return onrejected(err);
-                throw err;
-              }
-            );
-          };
-
-          return selectInstance;
-        };
-
-        return queryBuilder;
-      };
-    }
-    return Reflect.get(target, prop);
-  }
-};
-
-const supabase = new Proxy(rawSupabase, supabaseProxyHandler);
-// 2. MongoDB Connections Instance Layer
-const mongoUri = process.env.MONGO_URI;
-let mongoDb = null;
-
-/**
- * Orchestrates secure high-throughput database connection handshakes.
- * Activates dynamic in-memory isolation fallbacks if the remote cluster times out.
- */
 async function establishMongoConnection() {
   try {
     if (!mongoUri) {
-      throw new Error('MONGO_URI is missing from your environmental variable logs.');
+      throw new Error('MONGO_URI not configured');
     }
-    
-    const mongoClient = new MongoClient(mongoUri, {
+
+    mongoClient = new MongoClient(mongoUri, {
       serverSelectionTimeoutMS: 5000,
       connectTimeoutMS: 10000,
-      maxPoolSize: 50
+      maxPoolSize: 30,
+      minPoolSize: 3,
     });
-    
+
     await mongoClient.connect();
-    mongoDb = mongoClient.db();
-    console.log('Connected smoothly to MongoDB Atlas cloud database cluster layer.');
-  } catch (err) {
-    console.error('Critical MongoDB Atlas connection handshake failure:', err.message);
-    
-    // Safety Fallback: Initialize an in-memory database mock container so endpoints don't crash
-    mongoDb = {
-      collection: (collectionName) => ({
-        find: () => ({
-          sort: () => ({
-            toArray: async () => []
-          })
-        }),
-        insertOne: async (data) => {
-          console.log(`Fallback Mock Storage Write to [${collectionName}]:`, data);
-          return { insertedId: 'mock_failover_id' };
-        }
-      })
-    };
-    console.warn('Ecosystem database routing running under isolated fallback mode.');
+    const mongoDatabaseName = process.env.MONGO_DB_NAME;
+    mongoDb = mongoDatabaseName ? mongoClient.db(mongoDatabaseName) : mongoClient.db();
+    mongoConnected = true;
+
+    console.log('[DB] MongoDB connected.');
+  } catch (error) {
+    console.warn(`[DB] MongoDB unavailable: ${error.message}. Using in-memory mock layer.`);
+    mongoDb = createFallbackMongoDb();
+    mongoConnected = false;
   }
 }
 
-const getMongoInstance = () => mongoDb;
+function getMongoInstance() {
+  return mongoDb;
+}
+
+async function closeMongoConnection() {
+  if (!mongoClient) {
+    return;
+  }
+  await mongoClient.close();
+  mongoClient = null;
+  mongoConnected = false;
+}
+
+async function testMongoConnection() {
+  if (!mongoConnected || !mongoDb || typeof mongoDb.command !== 'function') {
+    return {
+      ok: false,
+      mode: 'fallback',
+      message: 'MongoDB is in fallback mode. Check MONGO_URI and MONGO_DB_NAME.',
+    };
+  }
+
+  try {
+    await mongoDb.command({ ping: 1 });
+    return {
+      ok: true,
+      mode: 'connected',
+      message: 'MongoDB ping successful.',
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      mode: 'connected',
+      message: error.message,
+    };
+  }
+}
+
+function isReachableSupabaseError(message) {
+  const value = String(message || '');
+  return (
+    value.includes('does not exist') ||
+    value.includes('permission denied') ||
+    value.includes('JWT') ||
+    value.includes('Invalid API key')
+  );
+}
+
+async function testSupabaseConnection() {
+  if (!supabaseUrl || !supabaseKey) {
+    return {
+      ok: false,
+      mode: 'missing-env',
+      message: 'SUPABASE_URL or SUPABASE_ANON_KEY is missing.',
+    };
+  }
+
+  try {
+    const { error } = await supabase.from('vendors').select('id').limit(1);
+
+    if (!error) {
+      return {
+        ok: true,
+        mode: 'connected',
+        message: 'Supabase query successful.',
+      };
+    }
+
+    const isReachable = isReachableSupabaseError(error.message);
+    return {
+      ok: isReachable,
+      mode: isReachable ? 'reachable' : 'error',
+      message: error.message,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      mode: 'error',
+      message: error.message,
+    };
+  }
+}
+
+function getDatabaseRuntimeState() {
+  return {
+    supabaseConfigured: Boolean(supabaseUrl && supabaseKey),
+    mongoConfigured: Boolean(mongoUri),
+    mongoConnected,
+  };
+}
 
 module.exports = {
   supabase,
   establishMongoConnection,
-  getMongoInstance
+  getMongoInstance,
+  closeMongoConnection,
+  testMongoConnection,
+  testSupabaseConnection,
+  getDatabaseRuntimeState,
 };

@@ -6,7 +6,7 @@ import { AppProvider, useApp } from './src/context/AppContext';
 import { registerForPushNotificationsAsync } from './registerForPushNotificationsAsync';
 
 function MainAppScreen() {
-  const { user, setUser, language, setLanguage, currency, setCurrency, cartItems, setCartItems, orders, setOrders, t, formatPrice } = useApp();
+  const { user, setUser, language, setLanguage, currency, setCurrency, cartItems, setcartItems, orders, setOrders, t, formatPrice } = useApp();
 
   const [isLogin, setIsLogin] = useState(true);
   const [fullName, setFullName] = useState('');
@@ -17,7 +17,7 @@ function MainAppScreen() {
 
   const [menuItems, setMenuItems] = useState([]);
   const [menuLoading, setMenuLoading] = useState(false);
-  const [cartVisible, setCartVisible] = useState(false);
+  const [cartVisible, setcartVisible] = useState(false);
   const [address, setAddress] = useState('');
   const [viewingOrders, setViewingOrders] = useState(false);
 
@@ -36,7 +36,7 @@ function MainAppScreen() {
   useEffect(() => {
     if (user) {
       fetchMenu();
-      fetchCartCount();
+      fetchcartCount();
       fetchOrders();
     }
   }, [user]);
@@ -78,34 +78,34 @@ function MainAppScreen() {
     setMenuLoading(false);
   };
 
-  const fetchCartCount = async () => {
+  const fetchcartCount = async () => {
     if (!user) return;
     try {
       const response = await fetch(`${API_URL}/api/cart/${user.id}`);
       const data = await response.json();
-      if (response.ok) setCartItems(data);
+      if (response.ok) setcartItems(data);
     } catch (error) {
       console.error(error.message);
     }
   };
 
-  const fetchCartDetails = async () => {
+  const fetchcartDetails = async () => {
     try {
       const response = await fetch(`${API_URL}/api/cart/${user.id}`);
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
-      setCartItems(data);
-      setCartVisible(true);
+      setcartItems(data);
+      setcartVisible(true);
     } catch (error) {
       Alert.alert("Error", error.message);
     }
   };
 
-  const removeFromCart = async (cartItemId) => {
+  const removeFromcart = async (cartItemId) => {
     try {
       const response = await fetch(`${API_URL}/api/cart/remove/${cartItemId}`, { method: 'DELETE' });
       if (!response.ok) throw new Error("Failed delete");
-      setCartItems((prev) => prev.filter(item => item.id !== cartItemId));
+      setcartItems((prev) => prev.filter(item => item.id !== cartItemId));
     } catch (error) {
       Alert.alert("Error", error.message);
     }
@@ -126,7 +126,7 @@ function MainAppScreen() {
     }
   };
 
-  const addToCartWithCustomizations = async () => {
+  const addTocartWithCustomizations = async () => {
     try {
       setLoading(true);
       const response = await fetch(`${API_URL}/api/cart/add`, {
@@ -140,10 +140,10 @@ function MainAppScreen() {
           chefInstructions: medicalNotes
         }),
       });
-      if (!response.ok) throw new Error("Cart add failed");
+      if (!response.ok) throw new Error("cart add failed");
       
       setModifierVisible(false);
-      fetchCartCount();
+      fetchcartCount();
       Alert.alert(language === 'sw' ? 'Mafanikio' : 'Success', t('success_basket'));
     } catch (error) {
       Alert.alert('Error', error.message);
@@ -173,8 +173,8 @@ function MainAppScreen() {
 
       Alert.alert(language === 'sw' ? 'Imefanikiwa' : 'Success', t('success_checkout'));
       setAddress('');
-      setCartItems([]);
-      setCartVisible(false);
+      setcartItems([]);
+      setcartVisible(false);
       fetchOrders();
       setViewingOrders(true);
     } catch (error) {
@@ -253,7 +253,7 @@ function MainAppScreen() {
 
         {/* TOP HEADER MENU NAVIGATION BAR */}
         <View style={styles.header}>
-          <TouchableOpacity style={styles.cartButton} onPress={fetchCartDetails}>
+          <TouchableOpacity style={styles.cartButton} onPress={fetchcartDetails}>
             <Text style={styles.cartBtnText}>🛒 {t('basket')} ({cartItems.length})</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>{viewingOrders ? t('orders') : t('discover')}</Text>
@@ -268,7 +268,7 @@ function MainAppScreen() {
             data={orders}
             keyExtractor={(item) => item.id}
             contentContainerStyle={{ padding: 16 }}
-            ListEmptyComponent={<Text style={styles.emptyCartText}>{t('no_orders')}</Text>}
+            ListEmptyComponent={<Text style={styles.emptycartText}>{t('no_orders')}</Text>}
             renderItem={({ item }) => (
               <View style={styles.orderCard}>
                 <View style={styles.orderHeader}>
@@ -298,8 +298,8 @@ function MainAppScreen() {
                     <Text style={styles.foodDescription}>{language === 'sw' ? item.desc_sw : item.desc_en}</Text>
                     <View style={styles.priceRow}>
                       <Text style={styles.foodPrice}>{formatPrice(item.price_tzs, item.price_usd)}</Text>
-                      <TouchableOpacity style={styles.addCartBtn} onPress={() => handleOpenModifiers(item)}>
-                        <Text style={styles.addCartText}>{t('customize')}</Text>
+                      <TouchableOpacity style={styles.addcartBtn} onPress={() => handleOpenModifiers(item)}>
+                        <Text style={styles.addcartText}>{t('customize')}</Text>
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -341,7 +341,7 @@ function MainAppScreen() {
                 })}
                 <Text style={styles.textareaTitleLabel}>{t('cooking_notes')}</Text>
                 <TextInput style={styles.medicalNotesTextArea} placeholder={t('notes_placeholder')} multiline numberOfLines={3} value={medicalNotes} onChangeText={setMedicalNotes} />
-                <TouchableOpacity style={styles.submitCustomisedBtn} onPress={addToCartWithCustomizations}>
+                <TouchableOpacity style={styles.submitCustomisedBtn} onPress={addTocartWithCustomizations}>
                   <Text style={styles.submitCustomisedText}>{t('lock_recipe')}</Text>
                 </TouchableOpacity>
               </ScrollView>
@@ -349,12 +349,12 @@ function MainAppScreen() {
           </View>
         </Modal>
 
-        {/* ACTIVE CART BASKET MODAL OVERLAY */}
+        {/* ACTIVE cart BASKET MODAL OVERLAY */}
         <Modal visible={cartVisible} animationType="slide">
           <SafeAreaView style={styles.modalContainer}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{t('basket')}</Text>
-              <TouchableOpacity style={styles.closeBtn} onPress={() => setCartVisible(false)}>
+              <TouchableOpacity style={styles.closeBtn} onPress={() => setcartVisible(false)}>
                 <Text style={styles.closeBtnText}>{t('back')}</Text>
               </TouchableOpacity>
             </View>
@@ -362,14 +362,14 @@ function MainAppScreen() {
               data={cartItems}
               keyExtractor={(item) => item.id}
               contentContainerStyle={{ padding: 20 }}
-              ListEmptyComponent={<Text style={styles.emptyCartText}>{t('empty_basket')}</Text>}
+              ListEmptyComponent={<Text style={styles.emptycartText}>{t('empty_basket')}</Text>}
               renderItem={({ item }) => (
                 <View style={styles.cartItemRow}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.cartItemName}>{language === 'sw' ? item.menu_items.name_sw : item.menu_items.name_en} (x{item.quantity})</Text>
                     <Text style={styles.cartItemPrice}>{formatPrice(item.menu_items.price_tzs, item.menu_items.price_usd)}</Text>
                   </View>
-                  <TouchableOpacity style={styles.removeBtn} onPress={() => removeFromCart(item.id)}>
+                  <TouchableOpacity style={styles.removeBtn} onPress={() => removeFromcart(item.id)}>
                     <Text style={styles.removeBtnText}>X</Text>
                   </TouchableOpacity>
                 </View>
@@ -458,8 +458,8 @@ const styles = StyleSheet.create({
   foodDescription: { fontSize: 14, color: '#6c757d', marginTop: 4, marginBottom: 12 },
   priceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   foodPrice: { fontSize: 16, fontWeight: 'bold', color: '#ff4757' },
-  addCartBtn: { backgroundColor: '#212529', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 6 },
-  addCartText: { color: '#fff', fontWeight: 'bold' },
+  addcartBtn: { backgroundColor: '#212529', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 6 },
+  addcartText: { color: '#fff', fontWeight: 'bold' },
   modalOverlayContainer: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
   bottomModifierSheet: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '85%', paddingBottom: 30 },
   sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 1, borderColor: '#f1f3f5' },
@@ -488,7 +488,7 @@ const styles = StyleSheet.create({
   cartItemPrice: { fontSize: 14, fontWeight: 'bold', color: '#ff4757', marginTop: 4 },
   removeBtn: { backgroundColor: '#ffe3e3', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
   removeBtnText: { color: '#dc3545', fontWeight: 'bold', fontSize: 13 },
-  emptyCartText: { textAlign: 'center', marginTop: 40, color: '#888', fontSize: 16 },
+  emptycartText: { textAlign: 'center', marginTop: 40, color: '#888', fontSize: 16 },
   checkoutFooter: { padding: 20, borderTopWidth: 1, borderColor: '#eee' },
   addressInput: { borderWidth: 1, borderColor: '#dee2e6', borderRadius: 8, padding: 12, marginBottom: 15, fontSize: 16 },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 15 },
