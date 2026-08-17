@@ -7,6 +7,6 @@
     "start:customer": "cd customer-app && npx expo start -c"
   },
   "dependencies": {
-    "expo": "^57.0.8"
+    "expo": "^57.0.12"
   }
 }
